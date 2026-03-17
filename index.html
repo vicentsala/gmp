@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>GMP — Give Me Parking</title>
+
+  <!-- Google Maps es carrega des de app.js via initMap callback -->
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ===== TOP BAR ===== -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="icon-btn" id="btn-menu" onclick="togglePanel()">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="logo">
+      <span class="logo-gmp">GMP</span>
+      <span class="logo-sub">Give Me Parking</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn voice-btn" id="btn-voice" onclick="toggleVoice()" title="Comanda de veu">
+      <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <button class="icon-btn" onclick="locateUser()" title="La meva ubicació">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ===== SIDE PANEL ===== -->
+<div class="panel-overlay" id="panel-overlay" onclick="togglePanel()"></div>
+<aside class="side-panel" id="side-panel">
+  <div class="panel-header">
+    <div class="logo">
+      <span class="logo-gmp">GMP</span>
+      <span class="logo-sub">Give Me Parking</span>
+    </div>
+    <button class="icon-btn" onclick="togglePanel()">✕</button>
+  </div>
+
+  <!-- Llegenda -->
+  <div class="panel-section">
+    <h3>Tipus de zona</h3>
+    <div class="legend">
+      <div class="legend-item" onclick="toggleLayer('free')">
+        <span class="legend-dot free"></span>
+        <span>Aparcament gratuït</span>
+        <span class="layer-toggle active" id="lyr-free">ON</span>
+      </div>
+      <div class="legend-item" onclick="toggleLayer('blue')">
+        <span class="legend-dot blue"></span>
+        <span>Zona blava</span>
+        <span class="layer-toggle active" id="lyr-blue">ON</span>
+      </div>
+      <div class="legend-item" onclick="toggleLayer('green')">
+        <span class="legend-dot green"></span>
+        <span>Zona verda/rosa</span>
+        <span class="layer-toggle active" id="lyr-green">ON</span>
+      </div>
+      <div class="legend-item" onclick="toggleLayer('private')">
+        <span class="legend-dot private"></span>
+        <span>Pàrquing privat</span>
+        <span class="layer-toggle active" id="lyr-private">ON</span>
+      </div>
+      <div class="legend-item" onclick="toggleLayer('reports')">
+        <span class="legend-dot report"></span>
+        <span>Reports d'usuaris</span>
+        <span class="layer-toggle active" id="lyr-reports">ON</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtre -->
+  <div class="panel-section">
+    <h3>Cerca per zona</h3>
+    <select id="city-select" onchange="changeCity(this.value)">
+      <option value="santacoloma">Santa Coloma de Gramenet</option>
+      <option value="barcelona">Barcelona (pròximament)</option>
+      <option value="badalona">Badalona (pròximament)</option>
+    </select>
+  </div>
+
+  <!-- Reports recents -->
+  <div class="panel-section">
+    <h3>Reports recents</h3>
+    <div id="recent-reports-list" class="recent-list"></div>
+  </div>
+
+  <!-- Estadístiques -->
+  <div class="panel-section">
+    <h3>Estadístiques</h3>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <span class="stat-num" id="stat-free">0</span>
+        <span class="stat-lbl">Places lliures</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num" id="stat-closed">0</span>
+        <span class="stat-lbl">Zones tallades</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num" id="stat-reports">0</span>
+        <span class="stat-lbl">Reports actius</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num" id="stat-users">12</span>
+        <span class="stat-lbl">Usuaris actius</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-footer">
+    <p>GMP v1.0 — Santa Coloma de Gramenet</p>
+    <p>Dades col·laboratives en temps real</p>
+  </div>
+</aside>
+
+<!-- ===== MAP ===== -->
+<div id="map"></div>
+
+<!-- ===== BOTTOM ACTION BAR ===== -->
+<div class="bottom-bar">
+  <button class="action-btn free-btn" onclick="openReport('free')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    <span>Plaça lliure</span>
+  </button>
+  <button class="action-btn closed-btn" onclick="openReport('closed')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+    <span>Zona tallada</span>
+  </button>
+  <button class="action-btn info-btn" onclick="openReport('info')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    <span>Informar</span>
+  </button>
+  <button class="action-btn confirm-btn" onclick="openConfirmList()">
+    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    <span>Confirmar</span>
+  </button>
+</div>
+
+<!-- ===== MODAL REPORT ===== -->
+<div class="modal-overlay" id="modal-report" onclick="closeModalOutside(event, 'modal-report')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-report-title">Nou report</h3>
+      <button onclick="closeModal('modal-report')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Tipus de report</label>
+        <select id="report-type">
+          <option value="free">Plaça de pàrquing lliure</option>
+          <option value="closed">Zona tallada o tancada</option>
+          <option value="event">Esdeveniment (mercat, cursa...)</option>
+          <option value="full">Zona plena (cap plaça lliure)</option>
+          <option value="info">Informació general</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Zona d'aparcament</label>
+        <select id="report-zone">
+          <option value="">Selecciona una zona...</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Descripció (opcional)</label>
+        <input type="text" id="report-desc" placeholder="Ex: 3 places lliures davant de la farmàcia" />
+      </div>
+      <div class="form-group">
+        <label>Durada estimada</label>
+        <select id="report-duration">
+          <option value="15">15 minuts</option>
+          <option value="30" selected>30 minuts</option>
+          <option value="60">1 hora</option>
+          <option value="120">2 hores</option>
+          <option value="480">Avui (fins al vespre)</option>
+        </select>
+      </div>
+      <div class="location-info" id="report-location-info">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="report-location-text">Obtenint ubicació...</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modal-report')">Cancel·lar</button>
+      <button class="btn-primary" onclick="submitReport()">Publicar report</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL CONFIRMACIÓ ===== -->
+<div class="modal-overlay" id="modal-confirm" onclick="closeModalOutside(event, 'modal-confirm')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Confirma reports actius</h3>
+      <button onclick="closeModal('modal-confirm')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:0.87rem;color:#718096;margin-bottom:1rem">Ajuda la comunitat confirmant si aquests reports segueixen actius:</p>
+      <div id="confirm-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL VEU ===== -->
+<div class="modal-overlay" id="modal-voice" onclick="closeModalOutside(event, 'modal-voice')">
+  <div class="modal modal-voice-content">
+    <div class="voice-orb" id="voice-orb">
+      <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </div>
+    <h3>Escoltant GiMiPí...</h3>
+    <p id="voice-status">Di "plaça lliure", "zona tallada" o "quines zones hi ha"</p>
+    <div id="voice-transcript" class="voice-transcript"></div>
+    <div class="voice-commands">
+      <span>"Plaça lliure"</span>
+      <span>"Zona tallada"</span>
+      <span>"Zona blava"</span>
+      <span>"Quines zones hi ha"</span>
+    </div>
+    <button class="btn-secondary" onclick="closeModal('modal-voice')">Tancar</button>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast" class="toast"></div>
+
+<!-- app.js primer (defineix initMap), després Google Maps amb callback -->
+<script src="app.js"></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyD9EXjPtqPbK_4XiDebKesG4HriLBLyGv4&callback=initMap&language=ca&region=ES" async defer></script>
+</body>
+</html>
